@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Single+Day&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TODOIT!</title>
+  <style>
+    html { background-image: url(https://i.pinimg.com/736x/31/81/a0/3181a09e6ec603df4341a12e2329dce3.jpg); background-size: cover; background-attachment: fixed;}
+    body { font-family: 'Single Day', cursive; font-weight: 400; font-style: normal; max-width: 600px; margin: 20px auto; }
+    .container { padding: 20px; margin: auto; border-radius: 15px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); background-color: white; }
+    input { margin: 5px; padding: 5px; }
+    .header { margin-top: 20px; }
+    .list > p { margin-top: 30px; margin-left: 15px; }
+    h1 { margin-top: 30px; }
+    button { margin: 5px; padding: 5px; cursor: pointer; border-radius: 5px; background-color: rgb(204, 242, 255); color: black; border: none; }
+    #add-btn { border-radius: 5px; background-color: #007bff; color: white; border: none; cursor: pointer; }
+    .done { text-decoration: line-through; color: gray; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+  <h1>오늘의 할일! Todoit</h1>
+
+  <div class="header">
+    <input id="task-input" type="text" placeholder="할일">
+    <input id="deadline-input" type="date">
+    <button id="add-btn">+</button>
+  </div>
+  
+  <div class="list">
+    <p>총 할일: 0</p>
+    <ul id="todo-list"></ul>
+  </div>
+  
+  </div>
+
+  <script>
+    const API = '/todos';
+    const listEl = document.getElementById('todo-list');
+    const taskInput = document.getElementById('task-input');
+    const deadlineInput = document.getElementById('deadline-input');
+
+    // 할일 목록 불러오기
+    async function loadTodos() {
+      const res = await fetch(API);
+      const todos = await res.json();
+      render(todos);
+    }
+
+    // 목록 렌더링
+    function render(todos) {
+      listEl.innerHTML = '';
+      const countEl = document.querySelector('.list > p');
+      countEl.textContent = `총 할일: ${todos.length}`;
+      todos.forEach(todo => {
+        const li = document.createElement('li');
+        li.className = todo.completed ? 'done' : '';
+        li.innerHTML = `
+        <div style="justify-content: space-between; display: flex;">
+          ${todo.task} (마감: ${todo.deadline || '없음'})
+          <div>
+          <button onclick="toggle(${todo.id})">완료</button>
+          <button onclick="edit(${todo.id})">수정</button>
+          <button onclick="del(${todo.id})">삭제</button>
+          </div>
+        </div>
+        `;
+        listEl.appendChild(li);
+      });
+    }
+
+    // 추가
+    document.getElementById('add-btn').onclick = async () => {
+      const task = taskInput.value.trim();
+      const deadline = deadlineInput.value;
+      if (!task) return alert('할일을 입력하라냥!');
+
+      await fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ task, deadline })
+      });
+      taskInput.value = '';
+      deadlineInput.value = '';
+      loadTodos();
+    };
+
+    // 완료 토글
+    async function toggle(id) {
+      await fetch(`${API}/${id}/toggle`, { method: 'PATCH' });
+      loadTodos();
+    }
+
+    // 수정
+    async function edit(id) {
+      const newTask = prompt('새 할일 내용:');
+      if (!newTask) return;
+      await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ task: newTask })
+      });
+      const newDeadline = prompt('새 마감일 (YYYY-MM-DD, 비우면 없음):');
+      if (newDeadline !== null) {
+        await fetch(`${API}/${id}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ deadline: newDeadline || null })
+        });
+      }
+      loadTodos();
+    }
+
+    // 삭제
+    async function del(id) {
+      if (!confirm('삭제할까냥?')) return;
+      await fetch(`${API}/${id}`, { method: 'DELETE' });
+      loadTodos();
+    }
+
+    loadTodos();
+  </script>
+</body>
+</html>
+
+
