@@ -93,7 +93,7 @@ app.use((err, req, res, next) => {
 
 // 서버 시작
 app.listen(PORT, () => {
-  console.log(`✅ Server running: http://localhost:${PORT}`);
+  console.log(`Server running: http://localhost:${PORT}`);
 });
 
 
